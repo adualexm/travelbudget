@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Country Details</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <script src="https://code.highcharts.com/maps/highmaps.js"></script>
+    <script src="https://code.highcharts.com/mapdata/custom/world.js"></script>
+    <script src="https://code.highcharts.com/maps/modules/exporting.js"></script>
+</head>
+
+<body class="container py-4">
+    <h1 class="text-center mb-4" id="countryName">Loading...</h1>
+
+    <div class="row mb-4">
+        <div class="col-md-3 text-center">
+            <img id="flag" src="" alt="Flag" class="img-fluid border" style="max-height: 150px;" />
+            <p class="mt-2 fw-bold">Flag</p>
+        </div>
+        <div class="col-md-3">
+            <p><strong>Exchange Rate:</strong><br><span id="exchangeRate">Loading...</span></p>
+            <p><strong>Capital City:</strong> <span id="capital">-</span></p>
+            <p><strong>Language:</strong> <span id="language">-</span></p>
+        </div>
+
+        <div class="col-md-3">
+            <div class="border rounded p-3 bg-light text-center ">
+                <h5>Weather</h5>
+                <p id="weather">Loading...</p>
+            </div>
+        </div>
+
+        <h4 class="mt-5">Weather Data Chart</h4>
+        <div id="chartContainer" style="height: 400px;"></div>
+    </div>
+
+    <h4 class="mb-3 text-center">Top Tourist Attractions</h4>
+    <div class="row" id="places">
+        <div class="col-12">Loading attractions...</div>
+    </div>
+
+    <h4 class="mt-5">Highlighted Country Map</h4>
+    <div id="container" style="height: 500px;" class="mb-5"></div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const code = urlParams.get('code');
+        const name = urlParams.get('name');
+
+        if (!code || !name) {
+            alert("Country code and name parameters are required in the URL");
+            window.location.href = "/";
+        }
+
+        document.getElementById('countryName').textContent = name;
+
+        function updateFlagAndBasics(country) {
+            document.getElementById('flag').src = country.flags.png;
+            document.getElementById('capital').textContent = country.capital[0];
+            document.getElementById('language').textContent = Object.values(country.languages).join(', ');
+        }
+
+        function updateExchangeRate(currencyCode) {
+
+            fetch('https://api.exchangerate-api.com/v4/latest/USD')
+                .then(res => res.json())
+                .then(rateData => {
+                    const rate = rateData.rates[currencyCode];
+                    document.getElementById('exchangeRate').textContent =
+                        `1 USD = ${rate.toFixed(2)} ${currencyCode}`;
+                });
+
+        }
+
+        function updateWeatherChart(countryName) {
+            fetch(`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(countryName)}&appid=fc4a994b1a1cc21714b4262c8629de52&units=metric`)
+                .then(res => res.json())
+                .then(weatherData => {
+                    const temp = weatherData.main.temp;
+                    const feelsLike = weatherData.main.feels_like;
+                    const humidity = weatherData.main.humidity;
+                    const desc = weatherData.weather[0].description;
+
+                    Highcharts.chart('chartContainer', {
+                        chart: {
+                            type: 'column'
+                        },
+                        title: {
+                            text: 'Current Weather Stats'
+                        },
+                        xAxis: {
+                            categories: ['Temperature (°C)', 'Feels Like (°C)', 'Humidity (%)'],
+                            crosshair: true
+                        },
+                        yAxis: {
+                            min: 0,
+                            title: {
+                                text: 'Value'
+                            }
+                        },
+                        series: [{
+                            name: countryName,
+                            data: [temp, feelsLike, humidity]
+                        }]
+                    });
+
+                    document.getElementById('weather').textContent = `${temp}°C, ${desc}`;
+                })
+                .catch(() => {
+                    document.getElementById('weather').textContent = "Weather data not available";
+                });
+        }
+
+        function drawMap(code, name) {
+            Highcharts.mapChart('container', {
+                chart: {
+                    map: 'custom/world'
+                },
+                title: {
+                    text: `Highlighted Country: ${name}`
+                },
+                mapNavigation: {
+                    enabled: true,
+                    buttonOptions: {
+                        verticalAlign: 'bottom'
+                    }
+                },
+                series: [{
+                    name: 'World',
+                    mapData: Highcharts.maps['custom/world'],
+                    borderColor: '#A0A0A0',
+                    nullColor: '#E0E0E0'
+                }, {
+                    name: 'Selected Country',
+                    mapData: Highcharts.maps['custom/world'],
+                    data: [{
+                        'hc-key': code.toLowerCase(),
+                        value: 1
+                    }],
+                    joinBy: 'hc-key',
+                    color: '#007BFF',
+                    enableMouseTracking: false,
+                    showInLegend: false
+                }]
+            });
+        }
+
+        function loadAttractions(latlng) {
+            const container = document.getElementById('places');
+
+
+            const [lat, lon] = latlng
+            const delta = 0.2;
+            const rect = `${lon - delta},${lat + delta},${lon + delta},${lat - delta}`;
+
+            fetch(`https://api.geoapify.com/v2/places?categories=tourism.attraction&filter=rect:${rect}&limit=9&apiKey=9f1c402ad2444e088a395353fc1e0dfe`)
+                .then(res => res.json())
+                .then(data => {
+                    container.innerHTML = '';
+
+                    if (data.features.length > 0) {
+                        data.features.forEach(place => {
+                            const name = place.properties.name || 'Unnamed Place';
+                            const kinds = place.properties.kinds ? place.properties.kinds.split(',').slice(0, 3).join(', ') : 'Tourist attraction';
+
+                            const card = `
+                                <div class="col-md-4 mb-3">
+                                    <div class="card h-100 shadow-sm">
+                                        <div class="card-body">
+                                            <h5 class="card-title">${name}</h5>
+                                            <p class="card-text text-muted">${kinds}</p>
+                                        </div>
+                                    </div>
+                                </div>`;
+                            container.innerHTML += card;
+                        });
+                    } else {
+                        container.innerHTML = '<div class="col-12">No tourist attractions found</div>';
+                    }
+                })
+                .catch(err => {
+                    console.error("Attractions error:", err);
+                    container.innerHTML = '<div class="col-12">Error loading attractions</div>';
+                });
+        }
+
+        // MAIN LOGIC
+        fetch(`https://restcountries.com/v3.1/alpha/${code}`)
+            .then(res => res.json())
+            .then(data => {
+                const country = data[0];
+                const countryName = country.name.common;
+                const capital = country.capital[0];
+                const currencyCode = Object.keys(country.currencies)[0];
+                const lanlat = country.latlng || [];
+
+                updateFlagAndBasics(country);
+                updateExchangeRate(currencyCode);
+                updateWeatherChart(countryName);
+                drawMap(code, countryName);
+                loadAttractions(lanlat);
+            })
+            .catch(err => {
+                console.error("Country data error:", err);
+                document.getElementById('countryName').textContent = "Error loading country";
+            });
+    </script>
+</body>
+
+</html>

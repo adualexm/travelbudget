@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Travel Planner</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="p-4" style="background: linear-gradient(135deg, #50b5f3 0%, #ACB6E5 100%); min-height: 100vh;">
+    <div class="container">
+        <div class="jumbotron bg-primary text-white p-4 mb-4 rounded shadow-lg" style="background: rgba(13, 110, 253, 0.85); background-image: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80'); background-size: cover; background-position: center;">
+            <div style="background: rgba(13, 110, 253, 0.7); padding: 2rem; border-radius: 1rem;">
+                <h1 class="display-4">Budget Travel Planner</h1>
+                <p class="lead">Plan your next adventure based on your budget and visa requirements.</p>
+            </div>
+        </div>
+        <form class="row g-3 align-items-end mb-4">
+            <div class="col-md-5">
+                <label for="budgetInput" class="form-label fw-bold">Budget ($)</label>
+                <input type="number" id="budgetInput" placeholder="Enter your budget" class="form-control" min="0" required>
+            </div>
+            <div class="col-md-5">
+                <label for="visaFilter" class="form-label fw-bold">Visa Type</label>
+                <select id="visaFilter" onchange="filterCountries()" class="form-select">
+                        <option value="">All Visa Types</option>
+                        <option value="No Visa Required">No Visa Required</option>
+                        <option value="Visa on Arrival">Visa on Arrival</option>
+                        <option value="Visa Required">Visa Required</option>
+                    </select>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="button" class="btn btn-primary" onclick="filterCountries()">Show Countries</button>
+            </div>
+        </form>
+        <div id="countryList" class="row"></div>
+        <h3 class="mt-5">Wishlist</h3>
+        <ul id="wishlist" class="list-group mb-4"></ul>
+    </div>
+    <script src="main.js"></script>
+</body>
+
+</html>
