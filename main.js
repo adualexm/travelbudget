@@ -21,8 +21,7 @@ function filterCountries() {
     list.innerHTML = '';
 
     filtered.forEach(c => {
-        // Fetch flag from restcountries API
-        fetch(`https://restcountries.com/v3.1/alpha/${c.code}`)
+         fetch(`https://restcountries.com/v3.1/alpha/${c.code}`)
             .then(res => res.json())
             .then(data => {
                 const country = data[0];
